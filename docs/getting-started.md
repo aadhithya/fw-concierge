@@ -86,7 +86,7 @@ In the browser (demo mode), or run `make demo` for the same flow in the terminal
 4. **Pick a slot.** The right half shows the slot on a week calendar. Nothing is booked yet.
 5. **Show the failure path:** in **Demo controls** (bottom of the right-hand pane) turn on **Fail the booking preparation**, then click
    **Prepare booking**. The job runs its first agent, then fails; the status shows `failed`. (The same card has a slider for how long
-   the MCP provider service takes, 0–20 seconds, which applies to the next research.)
+   the MCP provider service takes, 0–60 seconds, which applies to the next research.)
 6. **Retry:** turn the control off and click **Retry**. This *resumes* the job: the log says "Briefing reused from the earlier
    attempt", only the second agent runs, and it completes.
 7. **Confirm:** read the confirmation text and click **Confirm booking**. You get a booking reference, labelled simulated.

@@ -2,11 +2,15 @@
 
 from pydantic import BaseModel, Field
 
+from concierge.domain import MAX_PROVIDER_SLEEP
+
 
 class RetryResearchIn(BaseModel):
     """POST /api/jobs/{id}/retry. Optional: the UI's current provider-service delay for the new research."""
 
-    provider_sleep_seconds: float | None = Field(default=None, ge=0, le=20)  # the demo control, as the UI has it now
+    provider_sleep_seconds: float | None = Field(
+        default=None, ge=0, le=MAX_PROVIDER_SLEEP
+    )  # the demo control, as the UI has it now
 
 
 class PrepareIn(BaseModel):

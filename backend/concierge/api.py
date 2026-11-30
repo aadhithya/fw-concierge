@@ -22,7 +22,7 @@ from concierge.booking_prep import PrepareInput, prepare_booking
 from concierge.chat import Concierge
 from concierge.client import ControlledJobClient, provider_sleep
 from concierge.config import DATABASE_URL, STATIC_DIR
-from concierge.domain import Database, PgAvailability, PgCatalog, Repository, SearchRequest, SlotTaken
+from concierge.domain import MAX_PROVIDER_SLEEP, Database, PgAvailability, PgCatalog, Repository, SearchRequest, SlotTaken
 from concierge.fw_adapters import PostgresQueue, PostgresResultStore
 from concierge.research import Researcher, ResearchInput
 from concierge.schemas import BookingIn, PrepareIn, RetryPreparationIn, RetryResearchIn
@@ -73,7 +73,7 @@ async def agui_chat(request: Request):
     the stream carries a `background_started` event with the job id. The `x-provider-sleep` header is a demo control (see below).
     """
     sleep = request.headers.get("x-provider-sleep")  # demo control: how long the mock provider service takes
-    provider_sleep.set(min(max(float(sleep), 0), 20) if sleep else None)
+    provider_sleep.set(min(max(float(sleep), 0), MAX_PROVIDER_SLEEP) if sleep else None)
     run = deps.runner.stream(Concierge, agui.parse_request(await request.body()))
     # noting_delivered: remembers a research result that this turn already received, so the chat is not woken for it (wake.py)
     stream = noting_delivered(run, agui.encode(run))

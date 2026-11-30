@@ -13,7 +13,7 @@ from datetime import date
 from mcp.server.fastmcp import FastMCP
 
 from concierge.config import DATABASE_URL
-from concierge.domain import Database, PgAvailability, PgCatalog, SearchRequest, match_preferences
+from concierge.domain import MAX_PROVIDER_SLEEP, Database, PgAvailability, PgCatalog, SearchRequest, match_preferences
 
 mcp = FastMCP("provider-service", host="0.0.0.0", port=int(os.environ.get("PORT", "8001")))
 
@@ -25,7 +25,7 @@ async def search_providers(
     """Search the physiotherapy providers for a location (a Munich neighbourhood, or 'Munich') and a date window (YYYY-MM-DD).
     `preferences` are short phrases such as 'back pain' or 'evening'. Slow: it takes `sleep_seconds`. Returns JSON: the best
     providers (at most 3, best first), each with its open slots and the reasons it fits."""
-    await asyncio.sleep(min(max(sleep_seconds, 0), 20))  # the simulated slow service
+    await asyncio.sleep(min(max(sleep_seconds, 0), MAX_PROVIDER_SLEEP))  # the simulated slow service
     request = SearchRequest(
         location=location,
         date_from=date.fromisoformat(date_from),

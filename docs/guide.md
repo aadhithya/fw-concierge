@@ -80,7 +80,7 @@ featherweight keeps no job input, and the chat's *model* builds the research inp
 A small card at the bottom of the right-hand pane has two controls. Both are **plain parameters**: each is sent with the request that
 starts the work it affects, and nothing about them is stored.
 
-- **Provider service delay:** `provider_sleep_seconds` (0 to 20, default 4) is a field of `ResearchInput`. The agent passes it as `sleep_seconds`
+- **Provider service delay:** `provider_sleep_seconds` (0 to 60, default 4) is a field of `ResearchInput`. The agent passes it as `sleep_seconds`
   to the MCP tool. The UI sends it as the `x-provider-sleep` header on chat requests, and `ControlledJobClient` sets the field when the
   chat's `start_background` submits the research (the model cannot know the UI's value). The Retry button sends it in its body instead.
 - **Fail the booking preparation:** `PrepareInput.simulate_failure`, sent in the body of "Prepare booking" and of its Retry.

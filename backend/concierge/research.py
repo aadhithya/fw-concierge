@@ -11,7 +11,7 @@ from featherweight import AgentBase, AgentInput, AgentOutput, HttpMCPServer, Mod
 from pydantic import BaseModel, Field
 
 from concierge.config import PROVIDER_SERVICE_URL
-from concierge.domain import Provider, SearchRequest, Slot
+from concierge.domain import MAX_PROVIDER_SLEEP, Provider, SearchRequest, Slot
 from concierge.models import model_for
 
 
@@ -53,7 +53,7 @@ class Researcher(AgentBase):
             url=PROVIDER_SERVICE_URL,
             tools=("search_providers",),
             discover=False,
-            timeout_s=45,
+            timeout_s=MAX_PROVIDER_SLEEP + 30,  # must outlast the slowest the service can be told to be
             description="The provider service: finds providers and their open slots",
         )
     ]
