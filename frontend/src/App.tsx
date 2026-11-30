@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { HttpAgent } from '@ag-ui/client'
 import { AssistantRuntimeProvider } from '@assistant-ui/react'
 import { useAgUiRuntime } from '@assistant-ui/react-ag-ui'
@@ -44,6 +44,9 @@ function Concierge() {
     if (isLive) setLive((current) => new Set(current).add(jobId))
   }
 
+  // A saved research the server does not know (after `make clean`, say) is dropped, here and from localStorage.
+  const forget = useCallback((jobId: string) => setJobs((current) => current.filter((id) => id !== jobId)), [])
+
   // featherweight emits `background_started` (with the job id) on the chat stream when the chat starts a background job.
   useEffect(() => {
     const subscription = agent.subscribe({
@@ -69,7 +72,7 @@ function Concierge() {
             <section className="min-h-0 border-r">
               <Thread components={{ ToolFallback: NoToolCall, ToolGroup: NoToolGroup }} />
             </section>
-            <RightPane jobs={jobs} live={live} onRetry={(id) => add(id, true)} />
+            <RightPane jobs={jobs} live={live} onRetry={(id) => add(id, true)} onGone={forget} />
           </main>
         </div>
       </AssistantRuntimeProvider>
@@ -79,13 +82,13 @@ function Concierge() {
 
 /** The right-hand pane does not scroll itself. It has three parts: the research cards and the booking flow, each scrolling inside
  *  its own area, and the demo controls, anchored at the bottom. */
-function RightPane({ jobs, live, onRetry }: { jobs: string[]; live: Set<string>; onRetry: (jobId: string) => void }) {
+function RightPane({ jobs, live, onRetry, onGone }: { jobs: string[]; live: Set<string>; onRetry: (jobId: string) => void; onGone: (jobId: string) => void }) {
   const { selection } = useSelection()
   return (
     <aside className="flex min-h-0 flex-col overflow-hidden">
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
         {jobs.length === 0 && <div className="p-4 text-center text-sm text-muted-foreground">Describe what you need in the chat: the research appears here.</div>}
-        {jobs.map((id, index) => <ResearchCard key={id} jobId={id} wake={live.has(id)} newest={index === 0} onRetry={onRetry} />)}
+        {jobs.map((id, index) => <ResearchCard key={id} jobId={id} wake={live.has(id)} newest={index === 0} onRetry={onRetry} onGone={onGone} />)}
       </div>
       <div className={selection ? 'min-h-0 flex-1 overflow-y-auto border-t p-2' : 'shrink-0 border-t'}>
         <BookingPane />

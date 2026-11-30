@@ -3,7 +3,7 @@ import { ChevronDownIcon, ChevronRightIcon } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { getJob, retryJob, when, type Booking, type Job } from './api'
+import { ApiError, getJob, retryJob, when, type Booking, type Job } from './api'
 import { useControls } from './controls'
 import { useSelection } from './selection'
 import { useWake } from './wake'
@@ -15,7 +15,7 @@ const STATE_STYLE: Record<Job['state'], string> = {
 
 /** One research job: its interpreted criteria, live progress and the shortlist. The card collapses to one line; the newest one is
  *  open, and when a newer research arrives the older cards collapse. Retry starts a new research, which gets a card of its own. */
-export function ResearchCard({ jobId, wake = false, newest = false, onRetry }: { jobId: string; wake?: boolean; newest?: boolean; onRetry?: (newJobId: string) => void }) {
+export function ResearchCard({ jobId, wake = false, newest = false, onRetry, onGone }: { jobId: string; wake?: boolean; newest?: boolean; onRetry?: (newJobId: string) => void; onGone?: (jobId: string) => void }) {
   const [open, setOpen] = useState(newest)
   useEffect(() => { if (!newest) setOpen(false) }, [newest])
   const [job, setJob] = useState<Job | null>(null)
@@ -25,7 +25,11 @@ export function ResearchCard({ jobId, wake = false, newest = false, onRetry }: {
 
   useWake(jobId, job?.wake ?? null, wake) // tells the chat how this research ended (live conversation only)
 
-  const refresh = useCallback(() => getJob(jobId).then(setJob).catch((e) => setError(String(e.message))), [jobId])
+  // A 404 means the server has no such job (the database was reset, for example): the app forgets it. Other errors are shown.
+  const refresh = useCallback(() => getJob(jobId)
+    .then((next) => { setJob(next); setError(null) })
+    .catch((e) => { if (e instanceof ApiError && e.status === 404) onGone?.(jobId); else setError(String(e.message)) }),
+  [jobId, onGone])
 
   // The job state comes from the API, so a refresh (or a new browser) shows the same thing. The SSE stream only says "something changed".
   useEffect(() => {

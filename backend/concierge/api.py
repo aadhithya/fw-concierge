@@ -97,12 +97,18 @@ async def research_result(job_id: str) -> dict | None:
     return result.model_dump(mode="json", exclude={"open_questions"}) if result else None
 
 
+async def job_row(job_id: str):
+    """The job in featherweight's run log. 404 only when there is no such job: the UI then forgets it, so any other failure (such as
+    a database that is down) must stay a server error."""
+    try:
+        return await deps.client.status(job_id)
+    except LookupError:
+        raise HTTPException(404, "No such job") from None
+
+
 async def job_view(job_id: str) -> dict:
     """Everything the UI needs to show a job again after a refresh. Built from the app's tables and the run log."""
-    try:
-        row = await deps.client.status(job_id)
-    except Exception:
-        raise HTTPException(404, "No such job") from None
+    row = await job_row(job_id)
     criteria = await deps.repo.get_request(job_id)
     state = STATES[row.status]
     booking = await deps.repo.booking_for_job(job_id)
@@ -146,10 +152,7 @@ async def job_stream(job_id: str, request: Request):
     ends when the job does. A reconnecting browser resumes from its `Last-Event-ID`.
     """
     after = int(request.headers.get("last-event-id", 0))
-    try:
-        await deps.client.status(job_id)  # 404 early
-    except Exception:
-        raise HTTPException(404, "No such job") from None
+    await job_row(job_id)  # 404 early
 
     async def events():
         nonlocal after
@@ -203,10 +206,7 @@ async def start_preparation(body: PrepareIn):
 @app.get("/api/preparations/{job_id}")
 async def get_preparation(job_id: str):
     """GET /api/preparations/{id}: the state, progress lines and result (the confirmation text) of one preparation job."""
-    try:
-        row = await deps.client.status(job_id)
-    except Exception:
-        raise HTTPException(404, "No such job") from None
+    row = await job_row(job_id)
     prep = await deps.repo.get_preparation(job_id)
     return {
         "job_id": job_id,
