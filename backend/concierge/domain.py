@@ -25,6 +25,9 @@ NEARBY = {  # a search for a neighbourhood also includes the ones next to it
 }
 
 
+MAX_PROVIDER_SLEEP = 60  # seconds: the longest the demo control can make the mock provider service take
+
+
 class SearchRequest(BaseModel):
     """What the chat agent extracts from the conversation, and the input of the research job. Pydantic checks it, so an
     incomplete or invalid request is refused with a message the chat agent can read and ask the user about."""
@@ -36,7 +39,7 @@ class SearchRequest(BaseModel):
     service_category: Literal["physiotherapy"] = "physiotherapy"
     # Demo control, not part of what the user wants: how long the mock provider service (an MCP server) takes. The UI sets it
     # (see api.py); leave it at the default.
-    provider_sleep_seconds: float = Field(default=4, ge=0, le=20)
+    provider_sleep_seconds: float = Field(default=4, ge=0, le=MAX_PROVIDER_SLEEP)
 
     @field_validator("location")
     @classmethod

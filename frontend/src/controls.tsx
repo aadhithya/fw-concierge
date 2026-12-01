@@ -32,7 +32,7 @@ export function ControlsPane() {
             <span>Provider service delay (the MCP tool sleeps)</span>
             <span className="font-mono text-foreground">{controls.sleepSeconds} s</span>
           </div>
-          <Slider min={0} max={20} step={1} value={[controls.sleepSeconds]} onValueChange={(v) => set({ sleepSeconds: Array.isArray(v) ? v[0] : v })} />
+          <Slider min={0} max={60} step={1} value={[controls.sleepSeconds]} onValueChange={(v) => set({ sleepSeconds: Array.isArray(v) ? v[0] : v })} />
           <div>Applies to the next research.</div>
         </div>
         <label className="flex items-center justify-between gap-3">

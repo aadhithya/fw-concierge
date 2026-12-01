@@ -80,7 +80,7 @@ featherweight keeps no job input, and the chat's *model* builds the research inp
 A small card at the bottom of the right-hand pane has two controls. Both are **plain parameters**: each is sent with the request that
 starts the work it affects, and nothing about them is stored.
 
-- **Provider service delay:** `provider_sleep_seconds` (0 to 20, default 4) is a field of `ResearchInput`. The agent passes it as `sleep_seconds`
+- **Provider service delay:** `provider_sleep_seconds` (0 to 60, default 4) is a field of `ResearchInput`. The agent passes it as `sleep_seconds`
   to the MCP tool. The UI sends it as the `x-provider-sleep` header on chat requests, and `ControlledJobClient` sets the field when the
   chat's `start_background` submits the research (the model cannot know the UI's value). The Retry button sends it in its body instead.
 - **Fail the booking preparation:** `PrepareInput.simulate_failure`, sent in the body of "Prepare booking" and of its Retry.
@@ -155,7 +155,8 @@ Vite, React, [assistant-ui](https://www.assistant-ui.com) and shadcn, **dark onl
 `useAgUiRuntime` consumes the AG-UI stream directly, so there is no adapter layer. The chat on the left shows only words: its tool calls
 are hidden. The right-hand pane does not scroll itself: the research cards (collapsible, newest first and open, older ones collapse; Retry
 adds a new card) and the booking flow each scroll inside their own area, and the demo controls are pinned to the bottom. The researches
-of this browser are remembered in `localStorage` (the last 8) and restored after a refresh. The card comes from featherweight's
+of this browser are remembered in `localStorage` (the last 8) and restored after a refresh. A saved research the server no longer knows
+(after `make clean`, say) is dropped: the API answers 404 only when there is no such job, never for another failure. The card comes from featherweight's
 **`background_started`** event, which `App.tsx` subscribes to (`agent.subscribe({ onCustomEvent })`): it carries the job id and is emitted by
 the framework whatever the model. (An earlier version rendered the card from the `start_background` tool call. That broke on Gemma,
 whose streamed tool calls did not reach the browser as tool-call events, so no card appeared.) The booking pane (`BookingPane.tsx`)

@@ -22,7 +22,7 @@ from concierge.booking_prep import PrepareInput, prepare_booking
 from concierge.chat import Concierge
 from concierge.client import ControlledJobClient, provider_sleep
 from concierge.config import DATABASE_URL, STATIC_DIR
-from concierge.domain import Database, PgAvailability, PgCatalog, Repository, SearchRequest, SlotTaken
+from concierge.domain import MAX_PROVIDER_SLEEP, Database, PgAvailability, PgCatalog, Repository, SearchRequest, SlotTaken
 from concierge.fw_adapters import PostgresQueue, PostgresResultStore
 from concierge.research import Researcher, ResearchInput
 from concierge.schemas import BookingIn, PrepareIn, RetryPreparationIn, RetryResearchIn
@@ -73,7 +73,7 @@ async def agui_chat(request: Request):
     the stream carries a `background_started` event with the job id. The `x-provider-sleep` header is a demo control (see below).
     """
     sleep = request.headers.get("x-provider-sleep")  # demo control: how long the mock provider service takes
-    provider_sleep.set(min(max(float(sleep), 0), 20) if sleep else None)
+    provider_sleep.set(min(max(float(sleep), 0), MAX_PROVIDER_SLEEP) if sleep else None)
     run = deps.runner.stream(Concierge, agui.parse_request(await request.body()))
     # noting_delivered: remembers a research result that this turn already received, so the chat is not woken for it (wake.py)
     stream = noting_delivered(run, agui.encode(run))
@@ -97,12 +97,18 @@ async def research_result(job_id: str) -> dict | None:
     return result.model_dump(mode="json", exclude={"open_questions"}) if result else None
 
 
+async def job_row(job_id: str):
+    """The job in featherweight's run log. 404 only when there is no such job: the UI then forgets it, so any other failure (such as
+    a database that is down) must stay a server error."""
+    try:
+        return await deps.client.status(job_id)
+    except LookupError:
+        raise HTTPException(404, "No such job") from None
+
+
 async def job_view(job_id: str) -> dict:
     """Everything the UI needs to show a job again after a refresh. Built from the app's tables and the run log."""
-    try:
-        row = await deps.client.status(job_id)
-    except Exception:
-        raise HTTPException(404, "No such job") from None
+    row = await job_row(job_id)
     criteria = await deps.repo.get_request(job_id)
     state = STATES[row.status]
     booking = await deps.repo.booking_for_job(job_id)
@@ -146,10 +152,7 @@ async def job_stream(job_id: str, request: Request):
     ends when the job does. A reconnecting browser resumes from its `Last-Event-ID`.
     """
     after = int(request.headers.get("last-event-id", 0))
-    try:
-        await deps.client.status(job_id)  # 404 early
-    except Exception:
-        raise HTTPException(404, "No such job") from None
+    await job_row(job_id)  # 404 early
 
     async def events():
         nonlocal after
@@ -203,10 +206,7 @@ async def start_preparation(body: PrepareIn):
 @app.get("/api/preparations/{job_id}")
 async def get_preparation(job_id: str):
     """GET /api/preparations/{id}: the state, progress lines and result (the confirmation text) of one preparation job."""
-    try:
-        row = await deps.client.status(job_id)
-    except Exception:
-        raise HTTPException(404, "No such job") from None
+    row = await job_row(job_id)
     prep = await deps.repo.get_preparation(job_id)
     return {
         "job_id": job_id,
